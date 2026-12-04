@@ -95,8 +95,8 @@ libsmallml::Gru::Gru(std::size_t d_input, std::size_t d_hidden, bool bias, Rng& 
 /// ```
 auto libsmallml::Gru::forward_step(
     const libsmallml::Matrix<float>& input,
-        const libsmallml::Matrix<float>& hidden
-    ) const -> std::pair<libsmallml::Matrix<float>, GruCache>  {
+    const libsmallml::Matrix<float>& hidden
+) const -> std::pair<libsmallml::Matrix<float>, GruCache>  {
     if (input.rows() != hidden.rows() || hidden.cols() != this->d_hidden) {
         throw std::runtime_error("gru input shape mismatch");
     }

@@ -46,11 +46,11 @@
 /// $$Var[W] = \frac{1}{3m}$$
 /// ```
 auto libsmallml::Linear::kaming_uniform(
-        std::size_t d_input,
-        std::size_t d_output,
-        bool bias,
-        Rng& rng
-    ) -> libsmallml::Linear {
+    std::size_t d_input,
+    std::size_t d_output,
+    bool bias,
+    Rng& rng
+) -> libsmallml::Linear {
     auto bound = 1.0 / std::sqrt(static_cast<float>(d_input));
     auto weight = libsmallml::Matrix<float>::from_iter(
         d_input,
@@ -91,11 +91,11 @@ auto libsmallml::Linear::kaming_uniform(
 /// This is the same as $\sigma=\sqrt{\frac{2}{n_i+n_{i+1}}}$.
 /// ```
 auto libsmallml::Linear::xavier_normal(
-        std::size_t d_input,
-        std::size_t d_output,
-        bool bias,
-        Rng& rng
-    ) -> libsmallml::Linear {
+    std::size_t d_input,
+    std::size_t d_output,
+    bool bias,
+    Rng& rng
+) -> libsmallml::Linear {
     auto std = std::sqrt((2.0 / static_cast<float>((d_input + d_output))));
     auto weight = libsmallml::Matrix<float>::from_iter(
         d_input,
@@ -127,7 +127,9 @@ auto libsmallml::Linear::xavier_normal(
 /// # Panics
 /// If the input cols is not the same as the weight's row count.
 /// This is invalid Matrix Multiplication.
-auto libsmallml::Linear::forward(const libsmallml::Matrix<float>& input) const -> libsmallml::Matrix<float> {
+auto libsmallml::Linear::forward(
+    const libsmallml::Matrix<float>& input
+) const -> libsmallml::Matrix<float> {
     if (input.cols() != this->weight.value.rows()) {
         throw std::runtime_error("linear input shape mismatch");
     }
@@ -163,7 +165,10 @@ auto libsmallml::Linear::forward(const libsmallml::Matrix<float>& input) const -
 /// The input rows must be same amount as gradient rows; the input
 /// columns must be same amount as the weight's rows;
 /// The Gradient column must be same amount as the weight's columns.
-auto libsmallml::Linear::backward(const libsmallml::Matrix<float>& input, const libsmallml::Matrix<float>& grad_output) -> libsmallml::Matrix<float> {
+auto libsmallml::Linear::backward(
+    const libsmallml::Matrix<float>& input, 
+    const libsmallml::Matrix<float>& grad_output
+) -> libsmallml::Matrix<float> {
     if (input.rows() != grad_output.rows()
         || input.cols() != this->weight.value.rows()
         || grad_output.cols() != this->weight.value.cols()) {
@@ -171,15 +176,28 @@ auto libsmallml::Linear::backward(const libsmallml::Matrix<float>& input, const 
     }
 
     auto grad_input = zeros(input.rows(), input.cols());
+    // Move them all outside of this loop so easier and quicker
+    auto input_data = input.as_slice();
+    auto grad_output_data = grad_output.as_slice();
+    auto grad_input_data = grad_input.as_mut_slice();
+    auto weight_grad_data = this->weight.grad.as_mut_slice();
+    auto weight_value_data = this->weight.value.as_slice();
+    const auto input_cols = input.cols();
+    const auto output_cols = grad_output.cols();
 
     for (std::size_t row = 0; row < input.rows(); ++row) {
         for (std::size_t i = 0; i < input.cols(); ++i) {
-            auto x = input[row, i];
+            auto x = input_data[row * input_cols + i];
+            auto grad_input_sum = grad_input_data[row * input_cols + i];
             for (std::size_t j = 0; j < grad_output.cols(); ++j) {
-                auto grad = grad_output[row, j];
-                this->weight.grad[i, j] += x * (grad);
-                grad_input[row, i] += this->weight.value[i, j] * grad;
+                auto grad = grad_output_data[row * output_cols + j];
+                auto index = i * output_cols + j;
+
+                weight_grad_data[index] += x * grad;
+                grad_input_sum += weight_value_data[index] * grad;
             }
+
+            grad_input_data[row * input_cols + i] = grad_input_sum;
         }
     }
 

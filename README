@@ -1,7 +1,7 @@
 libsmallml
 
 Small Machine Learning (ML) library written in C++.
-The library is for small using of ML, with only CPU Inference, and no 
+The library is for small using of ML, with only CPU available, and no 
 dependencies other than C++ stdlib rather than any accelerators.
 
 This library is now a small library of Proximal Policy Optimization,
