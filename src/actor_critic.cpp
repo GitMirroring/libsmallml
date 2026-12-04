@@ -124,7 +124,7 @@ namespace libsmallml {
             add_inplace(grad_hidden, grad_hidden_next);
             auto [_, grad_previous_hidden] =
             this->gru.backward_step(caches[t].gru, grad_hidden);
-            grad_hidden_next = grad_hidden_next = std::move(grad_previous_hidden);
+            grad_hidden_next = std::move(grad_previous_hidden);
         }
     }
     /// Reset all gradients to zero.
