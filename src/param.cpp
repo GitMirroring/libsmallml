@@ -19,15 +19,16 @@
 #include <algorithm>
 #include <utility>
 //! Parameters used by the Adam Optimizer.
+namespace libsmallml {
+    /// Create a new Adam Optimizer config, based on the supplied weights.
+    Parameter::Parameter(Matrix<float> value)
+        : value(std::move(value)),
+        grad(zeros(this->value.rows(), this->value.cols())),
+        moment_1(zeros(this->value.rows(), this->value.cols())),
+        moment_2(zeros(this->value.rows(), this->value.cols())) {}
 
-/// Create a new Adam Optimizer config, based on the supplied weights.
-libsmallml::Parameter::Parameter(libsmallml::Matrix<float> value)
-    : value(std::move(value)),
-      grad(zeros(this->value.rows(), this->value.cols())),
-      moment_1(zeros(this->value.rows(), this->value.cols())),
-      moment_2(zeros(this->value.rows(), this->value.cols())) {}
-
-/// Clear the Gradient Matrix for the next pass.
-void libsmallml::Parameter::zero_grad() {
-    std::ranges::fill(this->grad.as_mut_slice(), 0.0f);
+    /// Clear the Gradient Matrix for the next pass.
+    void Parameter::zero_grad() {
+        std::ranges::fill(this->grad.as_mut_slice(), 0.0f);
+    }
 }

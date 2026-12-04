@@ -20,31 +20,31 @@
 #include "matrix.hpp"
 #include <cstddef>
 namespace libsmallml {
-    libsmallml::Matrix<float> fill(std::size_t rows, std::size_t cols, float value);
+    Matrix<float> fill(std::size_t rows, std::size_t cols, float value);
 
-    libsmallml::Matrix<float> zeros(std::size_t rows, std::size_t cols);
+    Matrix<float> zeros(std::size_t rows, std::size_t cols);
 
-    void add_inplace(libsmallml::Matrix<float>& a, const libsmallml::Matrix<float>& b);
+    void add_inplace(Matrix<float>& a, const Matrix<float>& b);
 
-    void scale_inplace(libsmallml::Matrix<float>& a, float value);
+    void scale_inplace(Matrix<float>& a, float value);
 
-    void copy_into(const libsmallml::Matrix<float>& src, libsmallml::Matrix<float>& dst);
+    void copy_into(const Matrix<float>& src, Matrix<float>& dst);
 
-    libsmallml::Matrix<float> matmul(const libsmallml::Matrix<float>& a, const libsmallml::Matrix<float>& b);
+    Matrix<float> matmul(const Matrix<float>& a, const Matrix<float>& b);
 
-    void add_bias_inplace(libsmallml::Matrix<float>& a, const libsmallml::Matrix<float>& bias);
+    void add_bias_inplace(Matrix<float>& a, const Matrix<float>& bias);
 
-    void sigmoid_inplace(libsmallml::Matrix<float>& a);
+    void sigmoid_inplace(Matrix<float>& a);
 
-    void tanh_inplace(libsmallml::Matrix<float>& a);
+    void tanh_inplace(Matrix<float>& a);
 
-    libsmallml::Matrix<float> softmax_row(const libsmallml::Matrix<float>& input);
+    Matrix<float> softmax_row(const Matrix<float>& input);
 
-    float log_softmax_value(const libsmallml::Matrix<float>& input, std::size_t index);
+    float log_softmax_value(const Matrix<float>& input, std::size_t index);
 
-    float entropy_from_probs(const libsmallml::Matrix<float>& probs);
+    float entropy_from_probs(const Matrix<float>& probs);
 
-    std::size_t sample_categorical(const libsmallml::Matrix<float>& probs, float random);
+    std::size_t sample_categorical(const Matrix<float>& probs, float random);
 
-    float squared_norm(const libsmallml::Matrix<float>& a);
+    float squared_norm(const Matrix<float>& a);
 }

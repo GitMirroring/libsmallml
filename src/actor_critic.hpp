@@ -33,19 +33,19 @@ namespace libsmallml {
         /// GRU's Cache.
         GruCache gru;
         /// Updated GRU hidden state.
-        libsmallml::Matrix<float> hidden;
+        Matrix<float> hidden;
     };
 
     /// Results for a actor-critic output.
     struct StepOutput {
         /// Unnormed action probs by the actor.
-        libsmallml::Matrix<float> logits;
+        Matrix<float> logits;
         /// Applied softmax for the action probability, with $\sum P = 1$.
-        libsmallml::Matrix<float> probs;
+        Matrix<float> probs;
         /// Estimated expected discounted reward of the current state by the critic.
         float value;
         /// Updated GRU hidden state.
-        libsmallml::Matrix<float> hidden;
+        Matrix<float> hidden;
         /// Cache for a Actor Critic Network step
         StepCache cache;
     };
@@ -55,9 +55,9 @@ namespace libsmallml {
         /// Gated Recurrent Unit.
         Gru gru;
         /// Actor.
-        libsmallml::Linear actor;
+        Linear actor;
         /// Critic.
-        libsmallml::Linear critic;
+        Linear critic;
 
         ActorCritic(
             std::size_t d_input,
@@ -66,16 +66,16 @@ namespace libsmallml {
             std::uint64_t seed
         );
 
-        libsmallml::Matrix<float> hidden0() const;
+        Matrix<float> hidden0() const;
 
         StepOutput forward_step(
-            const libsmallml::Matrix<float>& input,
-            const libsmallml::Matrix<float>& hidden
+            const Matrix<float>& input,
+            const Matrix<float>& hidden
         ) const;
 
         void backward_seq(
             std::span<const StepCache> caches,
-            std::span<const libsmallml::Matrix<float>> grad_logits,
+            std::span<const Matrix<float>> grad_logits,
             std::span<const float> grad_values,
             const std::vector<bool>& dones
         );
@@ -86,7 +86,7 @@ namespace libsmallml {
 
         float clip_grad_norm(float max_norm);
 
-        void adam_step(libsmallml::Adam& adam, float lr);
+        void adam_step(Adam& adam, float lr);
 
     private:
         ActorCritic(

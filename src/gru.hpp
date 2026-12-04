@@ -21,20 +21,20 @@
 #include "rng.hpp"
 #include <cstddef>
 #include <utility>
-namespace libsmallml{
+namespace libsmallml {
     /// Computes the combined linear transformation of an input and a previous hidden
     /// state. It is the basic for the Gated Recurrent Unit.
     struct GateController {
         /// Linear Transformation for current Input.
-        libsmallml::Linear input_transform;
+        Linear input_transform;
         /// Linear Transformation for Previous Hidden State.
-        libsmallml::Linear hidden_transform;
+        Linear hidden_transform;
 
         GateController(std::size_t d_input, std::size_t d_output, bool bias, Rng& rng);
 
-        libsmallml::Matrix<float> gate_product(
-            const libsmallml::Matrix<float>& input,
-            const libsmallml::Matrix<float>& hidden
+        Matrix<float> gate_product(
+            const Matrix<float>& input,
+            const Matrix<float>& hidden
         ) const;
 
         void zero_grad();
@@ -43,15 +43,15 @@ namespace libsmallml{
     /// Cache for Gated Recurrent Unit  computations. Will be used for backwards.
     struct GruCache {
         /// Input.
-        libsmallml::Matrix<float> input;
+        Matrix<float> input;
         /// Hidden State from $t-1$.
-        libsmallml::Matrix<float> hidden;
+        Matrix<float> hidden;
         /// Computed Update Gate Activations.
-        libsmallml::Matrix<float> update;
+        Matrix<float> update;
         /// Computed Reset Gate Activations.
-        libsmallml::Matrix<float> reset;
+        Matrix<float> reset;
         /// Computed Candidate Hidden State.
-        libsmallml::Matrix<float> candidate;
+        Matrix<float> candidate;
     };
 
     /// Gated Recurrent Unit.
@@ -67,14 +67,14 @@ namespace libsmallml{
 
         Gru(std::size_t d_input, std::size_t d_hidden, bool bias, Rng& rng);
 
-        std::pair<libsmallml::Matrix<float>, GruCache> forward_step(
-            const libsmallml::Matrix<float>& input,
-            const libsmallml::Matrix<float>& hidden
+        std::pair<Matrix<float>, GruCache> forward_step(
+            const Matrix<float>& input,
+            const Matrix<float>& hidden
         ) const;
 
-        std::pair<libsmallml::Matrix<float>, libsmallml::Matrix<float>> backward_step(
+        std::pair<Matrix<float>, Matrix<float>> backward_step(
             const GruCache& cache,
-            const libsmallml::Matrix<float>& grad_hidden
+            const Matrix<float>& grad_hidden
         );
 
         void zero_grad();

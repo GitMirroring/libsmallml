@@ -40,10 +40,10 @@ namespace libsmallml {
             Rng& rng
         );
 
-        libsmallml::Matrix<float> forward(const libsmallml::Matrix<float>& input) const;
-        libsmallml::Matrix<float> backward(
-            const libsmallml::Matrix<float>& input,
-            const libsmallml::Matrix<float>& grad_output
+        Matrix<float> forward(const Matrix<float>& input) const;
+        Matrix<float> backward(
+            const Matrix<float>& input,
+            const Matrix<float>& grad_output
         );
 
         void zero_grad();

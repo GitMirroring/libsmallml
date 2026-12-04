@@ -22,15 +22,15 @@ namespace libsmallml {
     /// Parameters used by the Adam Optimizer.
     struct Parameter {
         /// Weights.
-        libsmallml::Matrix<float> value;
+        Matrix<float> value;
         /// Gradients of losses respected to the weights.
-        libsmallml::Matrix<float> grad;
+        Matrix<float> grad;
         /// The first Moment.
-        libsmallml::Matrix<float> moment_1;
+        Matrix<float> moment_1;
         /// The second Moment.
-        libsmallml::Matrix<float> moment_2;
+        Matrix<float> moment_2;
         
-        explicit Parameter(libsmallml::Matrix<float> value);
+        explicit Parameter(Matrix<float> value);
         void zero_grad();
     };
 }

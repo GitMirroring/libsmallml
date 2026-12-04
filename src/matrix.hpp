@@ -39,11 +39,11 @@ namespace libsmallml {
         ) {
             if (cols != 0 &&
                 rows > std::numeric_limits<std::size_t>::max() / cols) {
-                throw std::length_error("libsmallml::Matrix dimensions overflow");
+                throw std::length_error("Matrix dimensions overflow");
             }
 
             if (rows == 0 || cols == 0) {
-                throw std::invalid_argument("libsmallml::Matrix dimensions must be !=0");
+                throw std::invalid_argument("Matrix dimensions must be !=0");
             }
 
             const std::size_t count = rows * cols;
@@ -63,7 +63,7 @@ namespace libsmallml {
                 ++it;
             }
 
-            return libsmallml::Matrix(rows, cols, std::move(data));
+            return Matrix(rows, cols, std::move(data));
         }
 
         /// Return rows of a matrix.
@@ -88,14 +88,14 @@ namespace libsmallml {
         /// Gives a mutable reference to the element at i j.
         T& operator[](std::size_t row, std::size_t col) {
             if (row >= rows_ || col >= cols_) {
-                throw std::out_of_range("libsmallml::Matrix index out of bounds");
+                throw std::out_of_range("Matrix index out of bounds");
             }
             return data_[row * cols_ + col];
         }
         /// Gives a reference to the element at i j.
         const T& operator[](std::size_t row, std::size_t col) const {
             if (row >= rows_ || col >= cols_) {
-                throw std::out_of_range("libsmallml::Matrix index out of bounds");
+                throw std::out_of_range("Matrix index out of bounds");
             }
             return data_[row * cols_ + col];
         }

@@ -13,7 +13,7 @@
 # You should have received a copy of the GNU Affero General Public License      
 # along with this program.  If not, see <https://www.gnu.org/licenses/>. 
 
-AC_INIT([libsmallml], [0.1.1])
+AC_INIT([libsmallml], [0.1.2])
 AC_CONFIG_SRCDIR([src/matrix.hpp])
 AM_INIT_AUTOMAKE([foreign])
 AC_PROG_CXX

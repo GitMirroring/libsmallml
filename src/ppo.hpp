@@ -31,7 +31,7 @@ namespace libsmallml {
     /// A single environment interaction during a rollout.
     struct RolloutStep {
         /// Observation.
-        libsmallml::Matrix<float> observation;
+        Matrix<float> observation;
         /// Action idx.
         std::size_t action;
         /// Log prob of the action during rollout.
@@ -47,7 +47,7 @@ namespace libsmallml {
     /// Env interactions collected by policy.
     struct Rollout {
         /// Initial Recurrent Hidden state.
-        libsmallml::Matrix<float> initial_hidden;
+        Matrix<float> initial_hidden;
         /// Env interactions.
         std::vector<RolloutStep> steps;
         /// Value of obs after the final step.
@@ -97,14 +97,14 @@ namespace libsmallml {
         /// Estimated Value.
         float value;
         /// Recurrent Hidden State for next step.
-        libsmallml::Matrix<float> hidden;
+        Matrix<float> hidden;
     };
 
     /// Sample an action and output the `ActionOutput`, so can action applied.
     ActionOutput act(
         ActorCritic& model,
-        const libsmallml::Matrix<float>& observation,
-        const libsmallml::Matrix<float>& hidden,
+        const Matrix<float>& observation,
+        const Matrix<float>& hidden,
         Rng& rng
     );
 
@@ -118,7 +118,7 @@ namespace libsmallml {
 
     PPOStats update(
         ActorCritic& model,
-        libsmallml::Adam& adam,
+        Adam& adam,
         const Rollout& rollout,
         const PPOConfig& config
     );
