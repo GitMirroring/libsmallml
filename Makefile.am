@@ -40,4 +40,4 @@ AM_CPPFLAGS = -I$(srcdir)/src
 AM_CXXFLAGS = -std=c++26 -O3
 
 libsmallml_la_LDFLAGS = -version-info 0:0:0
-EXTRA_DIST = AGPL.3.0 FDL.1.3
+EXTRA_DIST = AGPL.3.0 FDL.1.3 GPL.3.0
