@@ -46,7 +46,7 @@ namespace libsmallml {
     /// we can have then:
     /// $$Var[W] = \frac{1}{3m}$$
     /// ```
-    auto Linear::kaming_uniform(
+    auto Linear::kaiming_uniform(
         std::size_t d_input,
         std::size_t d_output,
         bool bias,

@@ -16,6 +16,7 @@
 AC_INIT([libsmallml], [0.1.2])
 AC_CONFIG_SRCDIR([src/matrix.hpp])
 AM_INIT_AUTOMAKE([foreign])
+: ${CXXFLAGS="-O3 -g0 -flto"}
 AC_PROG_CXX
 LT_INIT
 AC_CONFIG_FILES([Makefile])

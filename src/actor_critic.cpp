@@ -57,8 +57,8 @@ namespace libsmallml {
         Rng rng
     )
         : gru(d_input, d_hidden, true, rng),
-        actor(Linear::kaming_uniform(d_hidden, actions, true, rng)),
-        critic(Linear::kaming_uniform(d_hidden, 1, true, rng)) {}
+        actor(Linear::kaiming_uniform(d_hidden, actions, true, rng)),
+        critic(Linear::kaiming_uniform(d_hidden, 1, true, rng)) {}
 
 
     /// Initial hidden state for GRU, used at begin of an episode.

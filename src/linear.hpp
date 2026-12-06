@@ -26,7 +26,7 @@ namespace libsmallml {
         /// The bias, $b$.
         std::optional<Parameter> bias;
 
-        static Linear kaming_uniform(
+        static Linear kaiming_uniform(
             std::size_t d_input,
             std::size_t d_output,
             bool bias,
