@@ -1,8 +1,12 @@
 libsmallml
+==========
 
 Small Machine Learning (ML) library written in C++.
 The library is for small using of ML, with only CPU available, and no 
 dependencies other than C++ stdlib rather than any accelerators.
+
+Things in this library
+======================
 
 This library is now a small library of Proximal Policy Optimization,
 Gated Recurrent Units, (and something more later possible). Some are 
@@ -11,17 +15,39 @@ lines of LaTeX code, to help learners develop their knowledge of this
 library and Machine Learning, Reinforcement Learning. Version Manager
 is git.
 
+Qualification of this library
+=============================
+
+Anything that is in the Machine Learning, Reinforcement Learning and
+partially from mathematics, which follows the things below:
+1. This is standard and not only used in one paper;
+2. This has almost same implementations between different usages and 
+   its variants are not widely used; Note, if both the standard and
+   variant are widely used, then it might can be in this library.
+
+API
+===
+
 As a caller, you must ensure that your operations using this lib is 
 fully legal in math sense. If a panic happens, it is an indicator for
 that you have (possibly) written the wrong code.
 
+Contact
+=======
+
 Feel free to mail me (axrien <at> proton.me) for bug reports and more.
 
-See COPYING for License details. 
+License
+=======
+
+This library is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
 For any copyright year range specified as YYYY-ZZZZ in this package
 note that the range specifies every single year in that closed
 interval.
-
 
 This README is licensed under:
 
