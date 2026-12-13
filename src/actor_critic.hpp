@@ -1,5 +1,6 @@
 /*
-    Copyright (C) 2026 axrien
+    Actor Critic of libsmallml.
+    Copyright (C) 2026  axrien
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU Affero General Public License as published by
@@ -20,8 +21,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <optional>
 #include <vector>
 #include "adam.hpp"
+#include "conv2d.hpp"
 #include "gru.hpp"
 #include "linear.hpp"
 #include "matrix.hpp"
@@ -31,17 +34,16 @@ namespace libsmallml {
     /// Cache for a Actor Critic Network step, because BPTT is needed.
     struct StepCache {
         /// GRU's Cache.
-        GruCache gru;
+        std::optional<GruCache> gru;
         /// Updated GRU hidden state.
         Matrix<float> hidden;
+        std::vector<Matrix<float>> conv_inputs;
     };
 
     /// Results for a actor-critic output.
     struct StepOutput {
         /// Unnormed action probs by the actor.
         Matrix<float> logits;
-        /// Applied softmax for the action probability, with $\sum P = 1$.
-        Matrix<float> probs;
         /// Estimated expected discounted reward of the current state by the critic.
         float value;
         /// Updated GRU hidden state.
@@ -53,7 +55,8 @@ namespace libsmallml {
     /// Actor Critic Network.
     struct ActorCritic {
         /// Gated Recurrent Unit.
-        Gru gru;
+        std::optional<Gru> gru;
+        std::vector<Conv2d> convs;
         /// Actor.
         Linear actor;
         /// Critic.
@@ -62,6 +65,12 @@ namespace libsmallml {
         ActorCritic(
             std::size_t d_input,
             std::size_t d_hidden,
+            std::size_t actions,
+            std::uint64_t seed
+        );
+
+        ActorCritic(
+            std::vector<Conv2d> convs,
             std::size_t actions,
             std::uint64_t seed
         );
@@ -96,39 +105,53 @@ namespace libsmallml {
             Rng rng
         );
 
+        ActorCritic(
+            std::vector<Conv2d> convs,
+            std::size_t actions,
+            Rng rng
+        );
+
         /// Mutable to each trainable parameter (here is meant by the network, not rust fn)
         template<class F>
         void fep(F&& f) {
             // for each `&mut Parameter`, ...
-            f(this->gru.update_gate.input_transform.weight);
-            if (this->gru.update_gate.input_transform.bias) {
-                auto& p = *this->gru.update_gate.input_transform.bias;
-                f(p);
+            if (this->gru) {
+                f(this->gru->update_gate.input_transform.weight);
+                if (this->gru->update_gate.input_transform.bias) {
+                    auto& p = *this->gru->update_gate.input_transform.bias;
+                    f(p);
+                }
+                f(this->gru->update_gate.hidden_transform.weight);
+                if (this->gru->update_gate.hidden_transform.bias) {
+                    auto& p = *this->gru->update_gate.hidden_transform.bias;
+                    f(p);
+                }
+                f(this->gru->reset_gate.input_transform.weight);
+                if (this->gru->reset_gate.input_transform.bias) {
+                    auto& p = *this->gru->reset_gate.input_transform.bias;
+                    f(p);
+                }
+                f(this->gru->reset_gate.hidden_transform.weight);
+                if (this->gru->reset_gate.hidden_transform.bias) {
+                    auto& p = *this->gru->reset_gate.hidden_transform.bias;
+                    f(p);
+                }
+                f(this->gru->new_gate.input_transform.weight);
+                if (this->gru->new_gate.input_transform.bias) {
+                    auto& p = *this->gru->new_gate.input_transform.bias;
+                    f(p);
+                }
+                f(this->gru->new_gate.hidden_transform.weight);
+                if (this->gru->new_gate.hidden_transform.bias) {
+                    auto& p = *this->gru->new_gate.hidden_transform.bias;
+                    f(p);
+                }
             }
-            f(this->gru.update_gate.hidden_transform.weight);
-            if (this->gru.update_gate.hidden_transform.bias) {
-                auto& p = *this->gru.update_gate.hidden_transform.bias;
-                f(p);
-            }
-            f(this->gru.reset_gate.input_transform.weight);
-            if (this->gru.reset_gate.input_transform.bias) {
-                auto& p = *this->gru.reset_gate.input_transform.bias;
-                f(p);
-            }
-            f(this->gru.reset_gate.hidden_transform.weight);
-            if (this->gru.reset_gate.hidden_transform.bias) {
-                auto& p = *this->gru.reset_gate.hidden_transform.bias;
-                f(p);
-            }
-            f(this->gru.new_gate.input_transform.weight);
-            if (this->gru.new_gate.input_transform.bias) {
-                auto& p = *this->gru.new_gate.input_transform.bias;
-                f(p);
-            }
-            f(this->gru.new_gate.hidden_transform.weight);
-            if (this->gru.new_gate.hidden_transform.bias) {
-                auto& p = *this->gru.new_gate.hidden_transform.bias;
-                f(p);
+            for (auto& conv : this->convs) {
+                f(conv.weight);
+                if (conv.bias) {
+                    f(*conv.bias);
+                }
             }
             f(this->actor.weight);
             if (this->actor.bias) {

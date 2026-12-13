@@ -1,5 +1,6 @@
 /*
-    Copyright (C) 2026 axrien
+    Proximal Policy Optimization of libsmallml.
+    Copyright (C) 2026  axrien
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU Affero General Public License as published by
@@ -42,6 +43,11 @@ namespace libsmallml {
         bool done;
         /// Estimated value before this action
         float value;
+        /// This must contain the same legal action indices that
+        /// were passed to `act()` when the action is sampled.
+        /// Note: `{}` means all actions are legal.
+        /// If no legal actions, please handle it by yourself.
+        std::vector<std::size_t> legal_idx;
     };
 
     /// Env interactions collected by policy.
@@ -105,7 +111,8 @@ namespace libsmallml {
         ActorCritic& model,
         const Matrix<float>& observation,
         const Matrix<float>& hidden,
-        Rng& rng
+        Rng& rng,
+        std::span<const std::size_t> legal_idx = {}
     );
 
     std::pair<std::vector<float>, std::vector<float>> gae(

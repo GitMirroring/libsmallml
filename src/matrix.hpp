@@ -1,5 +1,6 @@
 /*
-    Copyright (C) 2026 axrien
+    Matrix of libsmallml.
+    Copyright (C) 2026  axrien
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU Affero General Public License as published by
@@ -15,7 +16,6 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 //! Matrix Implementation.
-//! Note: This is a functional usage based rewrite of the rust code.
 #pragma once
 #include <cstddef>
 #include <limits>

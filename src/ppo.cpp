@@ -1,5 +1,6 @@
 /*
-    Copyright (C) 2026 axrien
+    Proximal Policy Optimization of libsmallml.
+    Copyright (C) 2026  axrien
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU Affero General Public License as published by
@@ -18,7 +19,6 @@
 #include <cstddef>
 #include <cmath>
 #include <algorithm>
-#include <limits>
 #include <span>
 #include <numeric>
 #include <ranges>
@@ -34,15 +34,22 @@
 //! Proximal Policy Optimization.
 namespace libsmallml {
     /// Sample an action and output the `ActionOutput`, so can action applied.
+    /// Note: Legal Index is {} means all indices are legal.
     auto act(
         ActorCritic& model,
         const Matrix<float>& observation,
         const Matrix<float>& hidden,
-        Rng& rng
+        Rng& rng,
+        std::span<const std::size_t> legal_idx
     ) -> ActionOutput {
         auto output = model.forward_step(observation, hidden);
-        auto action = sample_categorical(output.probs, rng.uniform());
-        auto log_prob = log_softmax_value(output.logits, action);
+        auto log_probs = log_softmax_row(output.logits, legal_idx);
+        auto probs = log_probs;
+        for (auto& p : probs.as_mut_slice()) {
+            p = std::exp(p);
+        }
+        auto action = sample_categorical(probs, rng.uniform());
+        auto log_prob = log_probs[0, action];
         return ActionOutput {
             .action = action,
             .log_prob = log_prob,
@@ -122,7 +129,7 @@ namespace libsmallml {
         }
     }
     /// PPO update.
-    ///
+    /// Note: Legal Index is {} means all indices are legal.
     /// # Panics
     /// Rollout steps is empty.
     /// ```tex
@@ -198,7 +205,15 @@ namespace libsmallml {
                 const auto& step = rollout.steps[t];
                 auto output = model.forward_step(step.observation, hidden);
                 hidden = (step.done) ? (model.hidden0()) : (std::move(output.hidden));
-                auto log_prob = log_softmax_value(output.logits, step.action);
+                if (step.action >= output.logits.cols()) {
+                    throw std::runtime_error("rollout action out of bounds");
+                }
+                auto log_probs = log_softmax_row(output.logits, step.legal_idx);
+                auto probs = log_probs;
+                for (auto& p : probs.as_mut_slice()) {
+                    p = std::exp(p);
+                }
+                auto log_prob = log_probs[0, step.action];
                 auto ratio = std::exp((log_prob - step.old_log_prob));
                 auto advantage = advantages[t];
                 auto lower = 1.0f - config.clip_epsilon;
@@ -211,15 +226,20 @@ namespace libsmallml {
                     (advantage >= 0.0f && ratio > upper) || (advantage < 0.0f && ratio < lower);
                 auto grad_log_prob = (clipped_region) ? (0.0f) : (-advantage * ratio * inv_n);
 
-                auto entropy = entropy_from_probs(output.probs);
+                auto entropy = entropy_from_probs(probs);
                 entropy_sum += entropy * inv_n;
                 auto grad_logit = zeros(1, output.logits.cols());
                 for (std::size_t j = 0; j < output.logits.cols(); ++j) {
-                    auto p = output.probs[0, j];
+                    auto p = probs[0, j];
                     auto indicator = (j == step.action) ? (1.0f) : (0.0f);
-                    auto log_p = std::log(std::max(p, std::numeric_limits<float>::min()));
+                    if (p == 0.0f && indicator == 0.0f) {
+                        continue;
+                    }
+                    auto log_p = log_probs[0, j];
                     grad_logit[0, j] += grad_log_prob * (indicator - p);
-                    grad_logit[0, j] += config.entropy_coef * inv_n * p * (log_p + entropy);
+                    if (p > 0.0f) {
+                        grad_logit[0, j] += config.entropy_coef * inv_n * p * (log_p + entropy);
+                    }
                 }
 
                 auto value_error = output.value - returns[t];

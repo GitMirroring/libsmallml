@@ -1,4 +1,5 @@
-# Copyright (C) 2025-2026 axrien
+# Configure file of libsmallml.
+# Copyright (C) 2025-2026  axrien
 #
 # This program is free software: you can redistribute it and/or modify          
 # it under the terms of the GNU Affero General Public License as published by   
@@ -13,7 +14,7 @@
 # You should have received a copy of the GNU Affero General Public License      
 # along with this program.  If not, see <https://www.gnu.org/licenses/>. 
 
-AC_INIT([libsmallml], [0.1.2])
+AC_INIT([libsmallml], [0.1.3])
 AC_CONFIG_SRCDIR([src/matrix.hpp])
 AM_INIT_AUTOMAKE([foreign])
 : ${CXXFLAGS="-O3 -g0 -flto"}

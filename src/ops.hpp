@@ -1,5 +1,6 @@
 /*
-    Copyright (C) 2025-2026 axrien
+    Matrix operations and basic math operations of libsmallml.
+    Copyright (C) 2025-2026  axrien
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU Affero General Public License as published by
@@ -19,6 +20,7 @@
 
 #include "matrix.hpp"
 #include <cstddef>
+#include <span>
 namespace libsmallml {
     Matrix<float> fill(std::size_t rows, std::size_t cols, float value);
 
@@ -38,9 +40,18 @@ namespace libsmallml {
 
     void tanh_inplace(Matrix<float>& a);
 
-    Matrix<float> softmax_row(const Matrix<float>& input);
+    void relu_inplace(Matrix<float>& a);
 
-    float log_softmax_value(const Matrix<float>& input, std::size_t index);
+    /// Applied softmax for the action probability, with $\sum P = 1$.
+    Matrix<float> softmax_row(
+        const Matrix<float>& input,
+        std::span<const std::size_t> legal_idx = {}
+    );
+
+    Matrix<float> log_softmax_row(
+        const Matrix<float>& input,
+        std::span<const std::size_t> legal_idx = {}
+    );
 
     float entropy_from_probs(const Matrix<float>& probs);
 

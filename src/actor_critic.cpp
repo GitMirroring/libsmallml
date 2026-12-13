@@ -1,5 +1,6 @@
 /*
-    Copyright (C) 2026 axrien
+    Actor Critic of libsmallml.
+    Copyright (C) 2026  axrien
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU Affero General Public License as published by
@@ -21,6 +22,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <span>
+#include <ranges>
 #include <stdexcept>
 #include <vector>
 #include "matrix.hpp"
@@ -56,14 +58,34 @@ namespace libsmallml {
         std::size_t actions,
         Rng rng
     )
-        : gru(d_input, d_hidden, true, rng),
+        : gru(std::in_place, d_input, d_hidden, true, rng),
         actor(Linear::kaiming_uniform(d_hidden, actions, true, rng)),
         critic(Linear::kaiming_uniform(d_hidden, 1, true, rng)) {}
 
+    ActorCritic::ActorCritic(
+        std::vector<Conv2d> convs,
+        std::size_t actions,
+        std::uint64_t seed
+    )
+        : ActorCritic(std::move(convs), actions, Rng(seed)) {}
+
+    ActorCritic::ActorCritic(
+        std::vector<Conv2d> convs,
+        std::size_t actions,
+        Rng rng
+    )
+        : convs(std::move(convs)),
+        actor([&] {
+            const auto& c = this->convs.at(this->convs.size() - 1).config;
+            auto oh = (c.input_height + 2 * c.padding - c.kernel_size) / c.stride + 1;
+            auto ow = (c.input_width + 2 * c.padding - c.kernel_size) / c.stride + 1;
+            return Linear::kaiming_uniform(c.output_channels * oh * ow, actions, true, rng);
+        }()),
+        critic(Linear::kaiming_uniform(this->actor.weight.value.rows(), 1, true, rng)) {}
 
     /// Initial hidden state for GRU, used at begin of an episode.
     auto ActorCritic::hidden0() const -> Matrix<float> {
-        return zeros(1, this->gru.d_hidden);
+        return zeros(1, this->gru ? this->gru->d_hidden : 1);
     }
 
     /// Do one forward step at the actor critic.
@@ -77,18 +99,35 @@ namespace libsmallml {
         if (input.rows() != 1 || hidden.rows() != 1) {
             throw std::runtime_error("actor critic forward step requires one row");
         }
-
-        auto [hiddeno, gru] = this->gru.forward_step(input, hidden);
-        auto logits = this->actor.forward(hiddeno);
-        auto probs = softmax_row(logits);
-        auto value = this->critic.forward(hiddeno)[0, 0];
+        std::optional<GruCache> gru_cache;
+        std::vector<Matrix<float>> conv_inputs;
+        // Use lambda for optimizations. I hope compiler will inline it.
+        auto features = [&]() -> Matrix<float> {
+            if (this->gru) {
+                auto [hiddeno, gru] = this->gru->forward_step(input, hidden);
+                gru_cache.emplace(std::move(gru));
+                return std::move(hiddeno);
+            }
+            auto features = input;
+            conv_inputs.reserve(this->convs.size());
+            for (const auto& conv : this->convs) {
+                auto output = conv.forward(features);
+                relu_inplace(output);
+                conv_inputs.push_back(std::move(features));
+                features = std::move(output);
+            }
+            return features;
+        }();
+        auto logits = this->actor.forward(features);
+        auto value = this->critic.forward(features)[0, 0];
+        auto hiddeno = this->gru ? features : this->hidden0();
         auto cache = StepCache {
-            .gru = std::move(gru),
-            .hidden = hiddeno,
+            .gru = std::move(gru_cache),
+            .hidden = std::move(features),
+            .conv_inputs = std::move(conv_inputs),
         };
         return StepOutput {
             std::move(logits),
-            std::move(probs),
             value,
             std::move(hiddeno),
             std::move(cache),
@@ -110,7 +149,7 @@ namespace libsmallml {
             throw std::runtime_error("seq grad length mismatch");
         }
 
-        auto grad_hidden_next = zeros(1, this->gru.d_hidden);
+        auto grad_hidden_next = this->hidden0();
 
         for (std::size_t t = caches.size(); t-- > 0;) {
             // Gradients cannot cross episodes, so we fill.
@@ -121,15 +160,36 @@ namespace libsmallml {
             auto grad_value = Matrix<float>::from_iter(1, 1, std::array{grad_values[t]});
             auto grad_critic = this->critic.backward(caches[t].hidden, grad_value);
             add_inplace(grad_hidden, grad_critic);
-            add_inplace(grad_hidden, grad_hidden_next);
-            auto [_, grad_previous_hidden] =
-            this->gru.backward_step(caches[t].gru, grad_hidden);
-            grad_hidden_next = std::move(grad_previous_hidden);
+            if (this->gru) {
+                add_inplace(grad_hidden, grad_hidden_next);
+                auto [_, grad_previous_hidden] =
+                    this->gru->backward_step(caches[t].gru.value(), grad_hidden);
+                grad_hidden_next = std::move(grad_previous_hidden);
+            } else {
+                const auto& inputs = caches[t].conv_inputs;
+                if (inputs.size() != this->convs.size()) {
+                    throw std::runtime_error("convolution cache length mismatch");
+                }
+                for (std::size_t i = this->convs.size(); i-- > 0;) {
+                    const auto& output = i + 1 == inputs.size() ? caches[t].hidden : inputs[i + 1];
+                    for (auto&& [grad, x] : std::views::zip(grad_hidden.as_mut_slice(), output.as_slice())) {
+                        if (x <= 0.0f) {
+                            grad = 0.0f;
+                        }
+                    }
+                    grad_hidden = this->convs[i].backward(inputs[i], grad_hidden);
+                }
+            }
         }
     }
     /// Reset all gradients to zero.
     void ActorCritic::zero_grad() {
-        this->gru.zero_grad();
+        if (this->gru) {
+            this->gru->zero_grad();
+        }
+        for (auto& conv : this->convs) {
+            conv.zero_grad();
+        }
         this->actor.zero_grad();
         this->critic.zero_grad();
     }

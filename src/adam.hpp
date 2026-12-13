@@ -1,5 +1,6 @@
 /*
-    Copyright (C) 2025-2026 axrien
+    Adam of libsmallml.
+    Copyright (C) 2025-2026  axrien
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU Affero General Public License as published by
@@ -32,7 +33,9 @@ namespace libsmallml {
         /// Inner step tracker.
         std::size_t t;
     public:
-        Adam() : Adam(0.9f, 0.999f, 1e-7f) {}
+        // Since we now have general purpose, not only for PPO,
+        // Using the default conf by the paper might be actually a good choice.
+        Adam() : Adam(0.9f, 0.999f, 1e-8f) {}
 
         Adam(float beta_1, float beta_2, float epsilon);
 

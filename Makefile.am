@@ -1,4 +1,5 @@
-# Copyright (C) 2025-2026 axrien
+# Makefile of libsmallml.
+# Copyright (C) 2025-2026  axrien
 #
 # This program is free software: you can redistribute it and/or modify          
 # it under the terms of the GNU Affero General Public License as published by   
@@ -41,4 +42,3 @@ AM_CXXFLAGS = -std=c++26
 AM_LDFLAGS = -s
 
 libsmallml_la_LDFLAGS = -version-info 0:0:0
-EXTRA_DIST = AGPL.3.0 FDL.1.3 GPL.3.0
