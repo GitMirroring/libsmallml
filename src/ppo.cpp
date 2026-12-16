@@ -21,7 +21,6 @@
 #include <algorithm>
 #include <span>
 #include <numeric>
-#include <ranges>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -44,9 +43,11 @@ namespace libsmallml {
     ) -> ActionOutput {
         auto output = model.forward_step(observation, hidden);
         auto log_probs = log_softmax_row(output.logits, legal_idx);
-        auto probs = log_probs;
-        for (auto& p : probs.as_mut_slice()) {
-            p = std::exp(p);
+        auto probs = std::move(output.logits);
+        auto log_prob_data = log_probs.as_slice();
+        auto probs_data = probs.as_mut_slice();
+        for (std::size_t j = 0; j < probs_data.size(); ++j) {
+            probs_data[j] = std::exp(log_prob_data[j]);
         }
         auto action = sample_categorical(probs, rng.uniform());
         auto log_prob = log_probs[0, action];
@@ -180,6 +181,15 @@ namespace libsmallml {
         auto [advantages, returns] = gae(rollout, config.gamma, config.gae_lambda);
         normalize(advantages);
 
+        std::vector<bool> dones;
+        dones.reserve(rollout.steps.size());
+        for (const auto& step : rollout.steps) {
+            dones.push_back(step.done);
+        }
+        const auto inv_n = 1.0f / static_cast<float>(rollout.steps.size());
+        const auto lower = 1.0f - config.clip_epsilon;
+        const auto upper = 1.0f + config.clip_epsilon;
+
         auto stats = PPOStats{
             .policy_loss = 0.0,
             .value_loss = 0.0,
@@ -199,7 +209,6 @@ namespace libsmallml {
             auto policy_loss = 0.0;
             auto value_loss = 0.0;
             auto entropy_sum = 0.0;
-            auto inv_n = 1.0f / static_cast<float>(rollout.steps.size());
 
             for (std::size_t t = 0; t < rollout.steps.size(); ++t) {
                 const auto& step = rollout.steps[t];
@@ -209,15 +218,15 @@ namespace libsmallml {
                     throw std::runtime_error("rollout action out of bounds");
                 }
                 auto log_probs = log_softmax_row(output.logits, step.legal_idx);
-                auto probs = log_probs;
-                for (auto& p : probs.as_mut_slice()) {
-                    p = std::exp(p);
+                auto probs = std::move(output.logits);
+                auto log_prob_data = log_probs.as_slice();
+                auto probs_data = probs.as_mut_slice();
+                for (std::size_t j = 0; j < probs_data.size(); ++j) {
+                    probs_data[j] = std::exp(log_prob_data[j]);
                 }
                 auto log_prob = log_probs[0, step.action];
                 auto ratio = std::exp((log_prob - step.old_log_prob));
                 auto advantage = advantages[t];
-                auto lower = 1.0f - config.clip_epsilon;
-                auto upper = 1.0f + config.clip_epsilon;
                 auto unclipped = ratio * advantage;
                 auto clipped = std::clamp(ratio, lower, upper) * advantage;
                 policy_loss -= std::min(unclipped, clipped) * inv_n;
@@ -228,8 +237,8 @@ namespace libsmallml {
 
                 auto entropy = entropy_from_probs(probs);
                 entropy_sum += entropy * inv_n;
-                auto grad_logit = zeros(1, output.logits.cols());
-                for (std::size_t j = 0; j < output.logits.cols(); ++j) {
+                auto grad_logit = zeros(1, probs.cols());
+                for (std::size_t j = 0; j < probs.cols(); ++j) {
                     auto p = probs[0, j];
                     auto indicator = (j == step.action) ? (1.0f) : (0.0f);
                     if (p == 0.0f && indicator == 0.0f) {
@@ -251,9 +260,6 @@ namespace libsmallml {
                 grad_values.push_back(grad_value);
             }
 
-            auto dones = rollout.steps
-            | std::views::transform([](const auto& step) { return step.done; })
-            | std::ranges::to<std::vector<bool>>();
             model.backward_seq(caches, grad_logits, grad_values, dones);
             auto grad_norm = model.clip_grad_norm(config.max_grad_norm);
             model.adam_step(adam, config.learning_rate);

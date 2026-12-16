@@ -30,20 +30,20 @@ namespace libsmallml {
     /// Require $\alpha$: Step size (which is commonly called learning rate, lr in a intuition way) \\
     /// Require $\beta_1, \beta_2 \in [0, 1)$: Exponential decay rates for the moment estimates \\
     /// Require $f(\theta)$: Stochastic objective function with parameters $\theta$ \\
-    /// Require $g_t$: The gradient w.r.t. stochastic objective at timestep t \\
+    /// Require $g_t$: The gradient at $t$ \\
     /// Require $\theta_0$: Initial parameter vector \\
     /// \hspace*{1em} $m_0 \gets 0$ (Initialize 1st moment vector) \\
     /// \hspace*{1em} $v_0 \gets 0$ (Initialize 2nd moment vector) \\
-    /// \hspace*{1em} $t \gets 0$ (Initialize timestep) \\
+    /// \hspace*{1em} $t \gets 0$ (Initialize t) \\
     /// \hspace*{1em} while $\theta_t$ not converged do \\
     /// \hspace*{2em} $t \gets t + 1$ \\
-    /// \hspace*{2em} $m_t \gets \beta_1 \cdot m_(t - 1) + (1 - \beta_1) \cdot g_t$ (Update biased first moment estimate) \\
-    /// \hspace*{2em} $v_t \gets \beta_2 \cdot v_(t - 1) + (1 - \beta_2) \cdot g_t^2$ (Update biased second raw moment estimate) \\
-    /// \hspace*{2em} $\hat{m_t} \gets m_t / (1 - \beta_1^t)$ (Compute bias-corrected first moment estimate) \\
-    /// \hspace*{2em} $\hat{v_t} \gets v_t / (1 - \beta_2^t)$ (Compute bias-corrected second raw moment estimate) \\
+    /// \hspace*{2em} $m_t \gets \beta_1 \cdot m_(t - 1) + (1 - \beta_1) \cdot g_t$ \\
+    /// \hspace*{2em} $v_t \gets \beta_2 \cdot v_(t - 1) + (1 - \beta_2) \cdot g_t^2$ \\
+    /// \hspace*{2em} $\hat{m_t} \gets m_t / (1 - \beta_1^t)$ \\
+    /// \hspace*{2em} $\hat{v_t} \gets v_t / (1 - \beta_2^t)$ \\
     /// \hspace*{2em} $\theta_t \gets \theta_{t - 1} - \alpha \cdot \hat{m_t}/(\sqrt{\hat{v_t}} + \epsilon)$ (Update parameters) \\
     /// \hspace*{1em} end while \\
-    /// return $\theta_t$ (Resulting parameters) \\
+    /// return $\theta_t$ \\
     /// We now want to round out all of the variables or thing that is \texttt{irrelevant} to the loop. \\
     /// And note that the $\hat{m_t}$ and $\hat{v_t}$ should be removed and use their corresponding terms:
     /// \begin{align*}
@@ -58,12 +58,19 @@ namespace libsmallml {
         : beta_1(beta_1),
         beta_2(beta_2),
         epsilon(epsilon),
-        t(0) {}
+        t(0),
+        second_unbias_sqrt(0.0),
+        combined_factor(0.0) {}
 
     /// Adam Optimizer that it is ready to start and can call the
     /// `step()` function.
     void Adam::begin_step() {
         this->t += 1;
+        this->second_unbias_sqrt = std::sqrt(
+            1.0f - std::pow(this->beta_2, this->t)
+        );
+        this->combined_factor = this->second_unbias_sqrt
+            / (1.0f - std::pow(this->beta_1, this->t));
     }
 
     /// The Adam Step.
@@ -75,23 +82,21 @@ namespace libsmallml {
             throw std::runtime_error("begin_step must be called");
         }
 
-        auto times = this->t;
-        auto second_unbias_sqrt = std::sqrt((1.0f - std::pow(this->beta_2, times)));
-        auto combined_factor = second_unbias_sqrt / (1.0f - std::pow(this->beta_1, times));
         auto minusb1 = 1.0f - this->beta_1;
         auto minusb2 = 1.0f - this->beta_2;
         auto value = parameter.value.as_mut_slice();
         auto moment_1 = parameter.moment_1.as_mut_slice();
         auto moment_2 = parameter.moment_2.as_mut_slice();
+        auto grad = parameter.grad.as_slice();
         auto num_interations = value.size();
 
         for (std::size_t i = 0; i < num_interations; ++i) {
-            const auto dx = parameter.grad.as_slice()[i];
+            const auto dx = grad[i];
             moment_1[i] = moment_1[i] * this->beta_1 + dx * minusb1; // Momentum 1
             // $dx \cdot dx$
             moment_2[i] = moment_2[i] * this->beta_2 + dx * dx * minusb2; // Momentum 2
-            auto transformed = moment_1[i] * combined_factor
-                / (std::sqrt(moment_2[i]) + this->epsilon * second_unbias_sqrt);
+            auto transformed = moment_1[i] * this->combined_factor
+                / (std::sqrt(moment_2[i]) + this->epsilon * this->second_unbias_sqrt);
             value[i] -= lr * transformed;
         }
     }

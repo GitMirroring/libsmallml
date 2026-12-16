@@ -22,7 +22,7 @@
 #include "rng.hpp"
 #include "param.hpp"
 #include "linear.hpp"
-// #include "conv2d.hpp"
+#include "conv2d.hpp"
 #include "adam.hpp"
 #include "gru.hpp"
 #include "actor_critic.hpp"

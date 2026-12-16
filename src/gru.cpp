@@ -119,8 +119,8 @@ namespace libsmallml {
         auto hidden_part = this->new_gate.hidden_transform.forward(reset_hidden);
         add_inplace(candidate_sum, hidden_part);
 
-        tanh_inplace(candidate_sum);
-        auto candidate = candidate_sum;
+        auto candidate = std::move(candidate_sum);
+        tanh_inplace(candidate);
         auto next_hidden = zeros(hidden.rows(), hidden.cols());
 
         for (std::size_t row = 0; row < hidden.rows(); ++row) {

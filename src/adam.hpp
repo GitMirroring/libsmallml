@@ -32,6 +32,8 @@ namespace libsmallml {
     private:
         /// Inner step tracker.
         std::size_t t;
+        double second_unbias_sqrt;
+        double combined_factor;
     public:
         // Since we now have general purpose, not only for PPO,
         // Using the default conf by the paper might be actually a good choice.
